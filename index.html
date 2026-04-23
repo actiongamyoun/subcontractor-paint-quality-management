@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a1628">
+<title>PAINT INSPECTOR</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root {
+  --bg:#0a1628;--bg2:#0f1e3a;--bg3:#162447;--card:#1a2d52;
+  --border:#2a4070;--accent:#00d4ff;--accent2:#ff6b35;--accent3:#00ff9d;
+  --text:#e8f0fe;--text2:#8ba3cc;--text3:#4a6fa5;
+  --danger:#ff4757;--warn:#ffa502;--success:#2ed573;
+  --radius:12px;--radius-sm:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.header{background:linear-gradient(135deg,var(--bg2),var(--bg3));border-bottom:1px solid var(--border);padding:0 16px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header-logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:var(--accent);text-shadow:0 0 20px rgba(0,212,255,.5)}
+.header-sub{font-size:9px;color:var(--text3);letter-spacing:2px;font-family:'JetBrains Mono',monospace}
+.progress-wrap{background:var(--bg2);padding:10px 16px 6px;border-bottom:1px solid var(--border)}
+.progress-steps{display:flex;gap:4px;margin-bottom:6px}
+.progress-step{flex:1;height:3px;background:var(--border);border-radius:2px;transition:background .3s}
+.progress-step.done{background:var(--accent3)}
+.progress-step.active{background:var(--accent)}
+.progress-label{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1px}
+.progress-label span{color:var(--accent)}
+.page{display:none;padding:16px;padding-bottom:100px}
+.page.active{display:block}
+.section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:3px;height:16px;background:var(--accent);border-radius:2px;box-shadow:0 0 8px var(--accent)}
+.field{margin-bottom:12px}
+.field-label{font-size:11px;color:var(--text2);margin-bottom:5px;letter-spacing:.5px;font-weight:500}
+.field-label .req{color:var(--accent2);margin-left:2px}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:11px 14px;font-size:15px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+input::placeholder{color:var(--text3)}
+select option{background:var(--bg3)}
+textarea{min-height:80px;resize:vertical}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border:1px solid var(--border);border-radius:20px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s;background:var(--bg3);font-family:'Noto Sans KR',sans-serif;white-space:nowrap}
+.chip:active{transform:scale(.96)}
+.chip.selected{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700;box-shadow:0 0 12px rgba(0,212,255,.4)}
+.dft-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.dft-input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:10px 6px;font-size:14px;font-family:'JetBrains Mono',monospace;text-align:center;width:100%;outline:none}
+.dft-input:focus{border-color:var(--accent)}
+.dft-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:var(--bg);border-radius:var(--radius-sm);padding:10px}
+.dft-stat{text-align:center}
+.dft-stat-label{font-size:10px;color:var(--text3);letter-spacing:1px;font-family:'JetBrains Mono',monospace}
+.dft-stat-value{font-size:20px;font-family:'JetBrains Mono',monospace;font-weight:600;margin-top:2px}
+.dft-stat-value.avg{color:var(--accent)}
+.dft-stat-value.mn{color:var(--warn)}
+.dft-stat-value.mx{color:var(--accent3)}
+.photo-upload-area{border:2px dashed var(--border);border-radius:var(--radius);padding:24px 16px;text-align:center;cursor:pointer;background:var(--bg3)}
+.photo-upload-icon{font-size:36px;margin-bottom:8px}
+.photo-upload-text{font-size:14px;color:var(--text2)}
+.photo-upload-sub{font-size:12px;color:var(--text3);margin-top:4px}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.photo-item{position:relative;aspect-ratio:1;border-radius:var(--radius-sm);overflow:hidden;background:var(--bg3)}
+.photo-item img{width:100%;height:100%;object-fit:cover}
+.photo-remove{position:absolute;top:4px;right:4px;width:22px;height:22px;background:rgba(255,71,87,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:white}
+.nav-bar{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);padding:10px 16px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:100}
+.btn{flex:1;padding:14px;border-radius:var(--radius);font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;border:none;cursor:pointer;transition:all .15s;letter-spacing:.5px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0099bb);color:var(--bg)}
+.btn-secondary{background:var(--bg3);border:1px solid var(--border);color:var(--text2)}
+.btn-success{background:linear-gradient(135deg,var(--success),#1aaa6a);color:var(--bg)}
+.company-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.company-item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:space-between}
+.company-item:active{transform:scale(.98)}
+.company-item.selected{border-color:var(--accent);background:rgba(0,212,255,.08)}
+.company-name{font-size:15px;font-weight:500}
+.company-check{color:var(--accent);font-size:18px;opacity:0;transition:opacity .2s}
+.company-item.selected .company-check{opacity:1}
+.summary-row{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);gap:12px}
+.summary-row:last-child{border-bottom:none}
+.summary-key{font-size:12px;color:var(--text3);flex-shrink:0;width:100px}
+.summary-val{font-size:14px;color:var(--text);text-align:right;word-break:break-all}
+.submit-overlay{position:fixed;inset:0;background:rgba(10,22,40,.95);z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.submit-overlay.active{display:flex}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.submit-text{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:14px;letter-spacing:2px}
+.admin-toggle{font-size:11px;color:var(--text3);text-align:center;padding:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;letter-spacing:1px}
+.admin-panel{display:none;border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:8px;background:var(--bg)}
+.admin-panel.open{display:block}
+.admin-company-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
+.admin-company-item:last-child{border-bottom:none}
+.admin-company-name{flex:1;font-size:14px}
+.admin-del-btn{width:28px;height:28px;background:rgba(255,71,87,.2);border:1px solid rgba(255,71,87,.4);border-radius:6px;color:var(--danger);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.admin-add-row{display:flex;gap:8px;margin-top:12px}
+.admin-add-row input{flex:1}
+.admin-add-btn{padding:11px 16px;background:var(--accent);border:none;border-radius:var(--radius-sm);color:var(--bg);font-weight:700;cursor:pointer;font-size:14px;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(0,212,255,.15);color:var(--accent);border:1px solid rgba(0,212,255,.3);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--border);border-radius:24px;padding:10px 20px;font-size:14px;color:var(--text);z-index:300;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:var(--success);color:var(--success)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">PAINT INSPECTOR</div>
+    <div class="header-sub">COATING INSPECTION SYSTEM</div>
+  </div>
+  <div id="headerBadge" class="badge" style="display:none"></div>
+</div>
+
+<div class="progress-wrap" id="progressWrap" style="display:none">
+  <div class="progress-steps">
+    <div class="progress-step" id="ps1"></div>
+    <div class="progress-step" id="ps2"></div>
+    <div class="progress-step" id="ps3"></div>
+    <div class="progress-step" id="ps4"></div>
+    <div class="progress-step" id="ps5"></div>
+    <div class="progress-step" id="ps6"></div>
+  </div>
+  <div class="progress-label" id="progressLabel"></div>
+</div>
+
+<!-- PAGE 0: 인증 -->
+<div class="page active" id="page0">
+  <div style="padding:24px 0 8px">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:4px;color:var(--accent);text-shadow:0 0 30px rgba(0,212,255,.3)">검사 시작</div>
+    <div style="font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1px;margin-top:2px;margin-bottom:24px">COATING INSPECTION ENTRY</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">회사 선택</div>
+    <div class="company-list" id="companyList"></div>
+    <div class="admin-toggle" onclick="toggleAdmin()">⚙ 협력사 관리</div>
+    <div class="admin-panel" id="adminPanel">
+      <div id="adminCompanyList"></div>
+      <div class="admin-add-row">
+        <input type="text" id="newCompanyInput" placeholder="협력사명 입력">
+        <button class="admin-add-btn" onclick="addCompany()">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">검사자 이름</div>
+    <input type="text" id="inspectorName" placeholder="이름을 입력하세요" autocomplete="off">
+  </div>
+</div>
+
+<!-- PAGE 1: 기본정보 -->
+<div class="page" id="page1">
+  <div class="section-card">
+    <div class="section-title">기본 정보</div>
+    <div class="field">
+      <div class="field-label">선박 번호 <span class="req">*</span></div>
+      <input type="text" id="vesselNo" placeholder="예: 3401" autocomplete="off">
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">POR No.</div>
+        <input type="text" id="porNo" placeholder="POR-XXXX" autocomplete="off">
+      </div>
+      <div class="field">
+        <div class="field-label">Block No.</div>
+        <input type="text" id="blockNo" placeholder="예: D101" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">PSPC 구분 <span class="req">*</span></div>
+      <div class="chips" id="pspcChips">
+        <div class="chip" data-group="pspc" data-val="PSPC 구역" onclick="selectChip(this)">PSPC 구역</div>
+        <div class="chip" data-group="pspc" data-val="비 PSPC 구역" onclick="selectChip(this)">비 PSPC 구역</div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">아이템</div>
+      <input type="text" id="itemName" placeholder="예: Water Ballast Tank" autocomplete="off">
+    </div>
+    <div class="field">
+      <div class="field-label">공정 <span class="req">*</span></div>
+      <div class="chips" id="processChips">
+        <div class="chip" data-group="process" data-val="전처리&1st" onclick="selectChip(this)">전처리&1st</div>
+        <div class="chip" data-group="process" data-val="2nd" onclick="selectChip(this)">2nd</div>
+        <div class="chip" data-group="process" data-val="3rd" onclick="selectChip(this)">3rd</div>
+        <div class="chip" data-group="process" data-val="Final" onclick="selectChip(this)">Final</div>
+        <div class="chip" data-group="process" data-val="BF2 1st" onclick="selectChip(this)">BF2 1st</div>
+        <div class="chip" data-group="process" data-val="BF2 Final" onclick="selectChip(this)">BF2 Final</div>
+        <div class="chip" data-group="process" data-val="Passivation" onclick="selectChip(this)">Passivation</div>
+        <div class="chip" data-group="process" data-val="P.E Coating" onclick="selectChip(this)">P.E Coating</div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">검사 일시 <span class="req">*</span></div>
+      <input type="datetime-local" id="inspectionDate">
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: 기상+도료 -->
+<div class="page" id="page2">
+  <div class="section-card">
+    <div class="section-title">기상 정보</div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">기온 (℃)</div>
+        <input type="number" id="temperature" placeholder="0.0" step="0.1" oninput="updateDewDiff()">
+      </div>
+      <div class="field">
+        <div class="field-label">습도 (%)</div>
+        <input type="number" id="humidity" placeholder="0" step="1" min="0" max="100">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">이슬점 (℃)</div>
+        <input type="number" id="dewPoint" placeholder="0.0" step="0.1" oninput="updateDewDiff()">
+      </div>
+      <div class="field">
+        <div class="field-label">강재 온도 (℃)</div>
+        <input type="number" id="steelTemp" placeholder="0.0" step="0.1" oninput="updateDewDiff()">
+      </div>
+    </div>
+    <div style="background:var(--bg);border-radius:var(--radius-sm);padding:10px 14px;margin-top:4px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">강재온도 - 이슬점 차이 (기준: ≥ 3℃)</div>
+      <div id="dewDiff" style="font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--text3)">— ℃</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">도료 정보</div>
+    <div class="field">
+      <div class="field-label">도료 제조사</div>
+      <div class="chips">
+        <div class="chip" data-group="paintMaker" data-val="KCC" onclick="selectChip(this)">KCC</div>
+        <div class="chip" data-group="paintMaker" data-val="Jotun" onclick="selectChip(this)">Jotun</div>
+        <div class="chip" data-group="paintMaker" data-val="IPK" onclick="selectChip(this)">IPK</div>
+        <div class="chip" data-group="paintMaker" data-val="Hempel" onclick="selectChip(this)">Hempel</div>
+        <div class="chip" data-group="paintMaker" data-val="CMP" onclick="selectChip(this)">CMP</div>
+        <div class="chip" data-group="paintMaker" data-val="Nippon" onclick="selectChip(this)">Nippon</div>
+        <div class="chip" data-group="paintMaker" data-val="기타" onclick="selectChip(this)">기타</div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">제품명</div>
+      <input type="text" id="productName" placeholder="제품명 입력" autocomplete="off">
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">배치 번호</div>
+        <input type="text" id="batchNo" placeholder="Batch No." autocomplete="off">
+      </div>
+      <div class="field">
+        <div class="field-label">희석제 (%)</div>
+        <input type="number" id="thinner" placeholder="0" step="0.5" min="0">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3: 기술항목 -->
+<div class="page" id="page3">
+  <div class="section-card">
+    <div class="section-title">도막 두께 (DFT) — μm</div>
+    <div class="dft-grid" id="dftGrid"></div>
+    <div class="dft-stats">
+      <div class="dft-stat"><div class="dft-stat-label">AVG</div><div class="dft-stat-value avg" id="dftAvg">—</div></div>
+      <div class="dft-stat"><div class="dft-stat-label">MIN</div><div class="dft-stat-value mn" id="dftMin">—</div></div>
+      <div class="dft-stat"><div class="dft-stat-label">MAX</div><div class="dft-stat-value mx" id="dftMax">—</div></div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">표면 조도</div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">Roughness (μm)</div>
+        <input type="number" id="roughness" placeholder="0" step="0.1">
+      </div>
+      <div class="field" id="profileField" style="display:none">
+        <div class="field-label">Surface Profile (μm)</div>
+        <input type="number" id="surfaceProfile" placeholder="0" step="0.1">
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">염분도 (Salt Test)</div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">측정값 (μg/cm²)</div>
+        <input type="number" id="saltTest" placeholder="0" step="0.1">
+      </div>
+      <div class="field">
+        <div class="field-label">판정</div>
+        <div class="chips">
+          <div class="chip" data-group="saltResult" data-val="합격" onclick="selectChip(this)">합격</div>
+          <div class="chip" data-group="saltResult" data-val="불합격" onclick="selectChip(this)">불합격</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">Dust Test</div>
+    <div class="grid-2">
+      <div class="field">
+        <div class="field-label">Dust Rating</div>
+        <div class="chips">
+          <div class="chip" data-group="dustRating" data-val="1" onclick="selectChip(this)">1</div>
+          <div class="chip" data-group="dustRating" data-val="2" onclick="selectChip(this)">2</div>
+          <div class="chip" data-group="dustRating" data-val="3" onclick="selectChip(this)">3</div>
+          <div class="chip" data-group="dustRating" data-val="4" onclick="selectChip(this)">4</div>
+          <div class="chip" data-group="dustRating" data-val="5" onclick="selectChip(this)">5</div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">판정</div>
+        <div class="chips">
+          <div class="chip" data-group="dustResult" data-val="합격" onclick="selectChip(this)">합격</div>
+          <div class="chip" data-group="dustResult" data-val="불합격" onclick="selectChip(this)">불합격</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-title">Pin Hole / Holiday</div>
+    <div class="chips">
+      <div class="chip" data-group="pinHole" data-val="이상없음" onclick="selectChip(this)">이상없음</div>
+      <div class="chip" data-group="pinHole" data-val="Pin Hole 발견" onclick="selectChip(this)">Pin Hole 발견</div>
+      <div class="chip" data-group="pinHole" data-val="Holiday 발견" onclick="selectChip(this)">Holiday 발견</div>
+      <div class="chip" data-group="pinHole" data-val="미검사" onclick="selectChip(this)">미검사</div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 4: 사진+메모 -->
+<div class="page" id="page4">
+  <div class="section-card">
+    <div class="section-title">사진 첨부</div>
+    <div class="photo-upload-area" onclick="document.getElementById('photoInput').click()">
+      <div class="photo-upload-icon">📷</div>
+      <div class="photo-upload-text">사진 추가 (최대 10장)</div>
+      <div class="photo-upload-sub">카메라 촬영 또는 갤러리에서 선택</div>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(this)">
+    <div class="photo-grid" id="photoGrid"></div>
+    <div id="photoCount" style="font-size:12px;color:var(--text3);margin-top:8px;text-align:center"></div>
+  </div>
+  <div class="section-card">
+    <div class="section-title">특이사항</div>
+    <textarea id="memo" placeholder="검사 중 발견된 특이사항, 조치사항 등을 입력하세요..."></textarea>
+  </div>
+</div>
+
+<!-- PAGE 5: 확인 -->
+<div class="page" id="page5">
+  <div class="section-card">
+    <div class="section-title">제출 전 최종 확인</div>
+    <div id="summaryContent"></div>
+  </div>
+  <div class="section-card" style="border-color:rgba(0,255,157,.3)">
+    <div style="font-size:12px;color:var(--text2);line-height:1.8">
+      📋 위 내용을 확인 후 제출하세요.<br>
+      ✅ 제출 즉시 Google Sheets에 자동 저장됩니다.
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav-bar">
+  <button class="btn btn-secondary" id="btnPrev" onclick="prevPage()" style="display:none">← 이전</button>
+  <button class="btn btn-primary" id="btnNext" onclick="nextPage()">다음 →</button>
+</div>
+
+<!-- OVERLAY -->
+<div class="submit-overlay" id="submitOverlay">
+  <div class="spinner"></div>
+  <div class="submit-text" id="submitText">저장 중...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzT6ypgzftJZ902Cw9AG_LBdtMXP76BFYsqGv-0RfXUDbcZWlsycpAE0DJ6MS74-jy5kQ/exec';
+
+const DEFAULT_COMPANIES = [
+  '힘스 포항공장','대상중공업','세진중공업','엠엘코리아','오리엔탈마린텍',
+  '보원엠엔피','유일','마린텍','강림중공업','영광','대원산기','동경케미칼',
+  '문성공업1공장','문성공업4공장','힘스 냉천공장','JBM','세광기업','KSI',
+  '오리엔탈정공','금호ENG','SB선보','종합기계','현대선기','명진TSR','삼원테크노'
+];
+
+const PAGES = ['인증','기본정보','기상/도료','기술항목','사진/메모','최종확인'];
+
+let curPage = 0;
+let fd = {
+  company:'',inspector:'',vesselNo:'',porNo:'',blockNo:'',pspc:'',itemName:'',process:'',inspectionDate:'',
+  temperature:'',humidity:'',dewPoint:'',steelTemp:'',
+  paintMaker:'',productName:'',batchNo:'',thinner:'',
+  dftValues:[],dftAvg:'',dftMin:'',dftMax:'',
+  roughness:'',surfaceProfile:'',saltTest:'',saltResult:'',
+  dustRating:'',dustResult:'',pinHole:'',
+  photos:[],memo:''
+};
+let companies = [];
+
+function init() {
+  const saved = localStorage.getItem('pi_companies');
+  companies = saved ? JSON.parse(saved) : [...DEFAULT_COMPANIES];
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('inspectionDate').value = now.toISOString().slice(0,16);
+
+  // DFT grid
+  const grid = document.getElementById('dftGrid');
+  for (let i=0;i<20;i++) {
+    const inp = document.createElement('input');
+    inp.type='number'; inp.className='dft-input';
+    inp.placeholder=(i+1)+''; inp.step='1'; inp.min='0';
+    inp.addEventListener('input', calcDFT);
+    grid.appendChild(inp);
+  }
+  renderCompanyList(); renderAdminList(); updateNav();
+}
+
+function saveCompanies() { localStorage.setItem('pi_companies', JSON.stringify(companies)); }
+
+function renderCompanyList() {
+  document.getElementById('companyList').innerHTML = companies.map(c => `
+    <div class="company-item ${fd.company===c?'selected':''}" onclick="selectCompany('${c.replace(/'/g,"\\'")}')">
+      <span class="company-name">${c}</span>
+      <span class="company-check">✓</span>
+    </div>`).join('');
+}
+
+function renderAdminList() {
+  document.getElementById('adminCompanyList').innerHTML = companies.map((c,i) => `
+    <div class="admin-company-item">
+      <span class="admin-company-name">${c}</span>
+      <button class="admin-del-btn" onclick="deleteCompany(${i})">✕</button>
+    </div>`).join('');
+}
+
+function selectCompany(name) { fd.company=name; renderCompanyList(); }
+
+function addCompany() {
+  const inp = document.getElementById('newCompanyInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (companies.includes(name)) { showToast('이미 등록된 협력사입니다','error'); return; }
+  companies.push(name); saveCompanies(); renderCompanyList(); renderAdminList();
+  inp.value=''; showToast('협력사가 추가되었습니다','success');
+}
+
+function deleteCompany(i) {
+  if (!confirm(`"${companies[i]}"을 삭제할까요?`)) return;
+  if (fd.company===companies[i]) fd.company='';
+  companies.splice(i,1); saveCompanies(); renderCompanyList(); renderAdminList();
+}
+
+function toggleAdmin() { document.getElementById('adminPanel').classList.toggle('open'); }
+
+function selectChip(el) {
+  const group = el.dataset.group;
+  const val = el.dataset.val;
+  document.querySelectorAll(`.chip[data-group="${group}"]`).forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  fd[group] = val;
+  if (group==='pspc') {
+    document.getElementById('profileField').style.display = val==='PSPC 구역' ? 'block' : 'none';
+  }
+}
+
+function calcDFT() {
+  const vals = Array.from(document.querySelectorAll('.dft-input'))
+    .map(i => parseFloat(i.value)).filter(v => !isNaN(v) && v>0);
+  fd.dftValues = vals;
+  if (vals.length===0) {
+    ['dftAvg','dftMin','dftMax'].forEach(id => document.getElementById(id).textContent='—');
+    fd.dftAvg=fd.dftMin=fd.dftMax='';
+  } else {
+    fd.dftAvg = (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+    fd.dftMin = Math.min(...vals);
+    fd.dftMax = Math.max(...vals);
+    document.getElementById('dftAvg').textContent = fd.dftAvg;
+    document.getElementById('dftMin').textContent = fd.dftMin;
+    document.getElementById('dftMax').textContent = fd.dftMax;
+  }
+}
+
+function updateDewDiff() {
+  const steel = parseFloat(document.getElementById('steelTemp').value);
+  const dew = parseFloat(document.getElementById('dewPoint').value);
+  const el = document.getElementById('dewDiff');
+  if (!isNaN(steel) && !isNaN(dew)) {
+    const diff = (steel-dew).toFixed(1);
+    const ok = parseFloat(diff)>=3;
+    el.textContent = diff+' ℃ '+(ok?'✓ 기준충족':'✗ 기준미달');
+    el.style.color = ok ? 'var(--success)' : 'var(--danger)';
+  } else { el.textContent='— ℃'; el.style.color='var(--text3)'; }
+}
+
+function handlePhotos(input) {
+  const files = Array.from(input.files);
+  if (fd.photos.length+files.length>10) { showToast('최대 10장까지 첨부 가능합니다','error'); return; }
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX=1200; let w=img.width,h=img.height;
+        if(w>MAX){h=h*(MAX/w);w=MAX;} if(h>MAX){w=w*(MAX/h);h=MAX;}
+        canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        fd.photos.push({name:file.name,dataUrl:canvas.toDataURL('image/jpeg',.7)});
+        renderPhotoGrid();
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value='';
+}
+
+function renderPhotoGrid() {
+  document.getElementById('photoGrid').innerHTML = fd.photos.map((p,i)=>`
+    <div class="photo-item">
+      <img src="${p.dataUrl}">
+      <div class="photo-remove" onclick="removePhoto(${i})">✕</div>
+    </div>`).join('');
+  document.getElementById('photoCount').textContent = fd.photos.length>0?`${fd.photos.length}장 첨부됨`:'';
+}
+
+function removePhoto(i) { fd.photos.splice(i,1); renderPhotoGrid(); }
+
+function collectPage() {
+  if(curPage===0) { fd.inspector=document.getElementById('inspectorName').value.trim(); }
+  else if(curPage===1) {
+    fd.vesselNo=document.getElementById('vesselNo').value.trim();
+    fd.porNo=document.getElementById('porNo').value.trim();
+    fd.blockNo=document.getElementById('blockNo').value.trim();
+    fd.itemName=document.getElementById('itemName').value.trim();
+    fd.inspectionDate=document.getElementById('inspectionDate').value;
+  } else if(curPage===2) {
+    fd.temperature=document.getElementById('temperature').value;
+    fd.humidity=document.getElementById('humidity').value;
+    fd.dewPoint=document.getElementById('dewPoint').value;
+    fd.steelTemp=document.getElementById('steelTemp').value;
+    fd.productName=document.getElementById('productName').value.trim();
+    fd.batchNo=document.getElementById('batchNo').value.trim();
+    fd.thinner=document.getElementById('thinner').value;
+  } else if(curPage===3) {
+    fd.roughness=document.getElementById('roughness').value;
+    fd.surfaceProfile=document.getElementById('surfaceProfile').value;
+    fd.saltTest=document.getElementById('saltTest').value;
+  } else if(curPage===4) {
+    fd.memo=document.getElementById('memo').value.trim();
+  }
+}
+
+function validatePage() {
+  if(curPage===0) {
+    if(!fd.company){showToast('회사를 선택해주세요','error');return false;}
+    if(!document.getElementById('inspectorName').value.trim()){showToast('검사자 이름을 입력해주세요','error');return false;}
+  }
+  if(curPage===1) {
+    if(!document.getElementById('vesselNo').value.trim()){showToast('선박번호를 입력해주세요','error');return false;}
+    if(!fd.pspc){showToast('PSPC 구분을 선택해주세요','error');return false;}
+    if(!fd.process){showToast('공정을 선택해주세요','error');return false;}
+    if(!document.getElementById('inspectionDate').value){showToast('검사 일시를 입력해주세요','error');return false;}
+  }
+  return true;
+}
+
+function nextPage() {
+  if(curPage===5){submitForm();return;}
+  collectPage();
+  if(!validatePage()) return;
+  curPage++;
+  showPage(curPage);
+  if(curPage===5) buildSummary();
+  window.scrollTo(0,0);
+}
+
+function prevPage() { collectPage(); curPage--; showPage(curPage); window.scrollTo(0,0); }
+
+function showPage(n) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+  const badge=document.getElementById('headerBadge');
+  if(fd.company&&n>0){badge.textContent=fd.company;badge.style.display='flex';}
+  else badge.style.display='none';
+  updateNav();
+}
+
+function updateNav() {
+  document.getElementById('btnPrev').style.display = curPage>0?'flex':'none';
+  const btn=document.getElementById('btnNext');
+  if(curPage===5){btn.textContent='✓ 제출하기';btn.className='btn btn-success';}
+  else{btn.textContent='다음 →';btn.className='btn btn-primary';}
+  const wrap=document.getElementById('progressWrap');
+  wrap.style.display=curPage===0?'none':'block';
+  for(let i=1;i<=6;i++){
+    const s=document.getElementById('ps'+i);
+    s.className='progress-step'+(i<curPage?' done':i===curPage?' active':'');
+  }
+  document.getElementById('progressLabel').innerHTML=`STEP <span>${curPage}</span> / 6 — ${PAGES[curPage]}`;
+}
+
+function buildSummary() {
+  const rows=[
+    ['회사명',fd.company],['검사자',fd.inspector],
+    ['선박번호',fd.vesselNo],['POR No.',fd.porNo],['Block No.',fd.blockNo],
+    ['PSPC 구분',fd.pspc],['아이템',fd.itemName],['공정',fd.process],
+    ['검사일시',fd.inspectionDate?.replace('T',' ')],
+    ['기온',fd.temperature?fd.temperature+'℃':'—'],
+    ['습도',fd.humidity?fd.humidity+'%':'—'],
+    ['이슬점',fd.dewPoint?fd.dewPoint+'℃':'—'],
+    ['강재온도',fd.steelTemp?fd.steelTemp+'℃':'—'],
+    ['도료 제조사',fd.paintMaker],['제품명',fd.productName],['배치번호',fd.batchNo],
+    ['DFT 평균/MIN/MAX',fd.dftAvg?`${fd.dftAvg}/${fd.dftMin}/${fd.dftMax} μm`:'—'],
+    ['Roughness',fd.roughness?fd.roughness+' μm':'—'],
+    ['Salt Test',fd.saltTest?fd.saltTest+' μg/cm²':'—'],['Salt 판정',fd.saltResult||'—'],
+    ['Dust Rating',fd.dustRating||'—'],['Dust 판정',fd.dustResult||'—'],
+    ['Pin Hole',fd.pinHole||'—'],['첨부사진',fd.photos.length+'장'],
+    ['특이사항',fd.memo||'없음']
+  ];
+  document.getElementById('summaryContent').innerHTML = rows.map(([k,v])=>`
+    <div class="summary-row">
+      <div class="summary-key">${k}</div>
+      <div class="summary-val">${v||'—'}</div>
+    </div>`).join('');
+}
+
+async function submitForm() {
+  const overlay=document.getElementById('submitOverlay');
+  const stxt=document.getElementById('submitText');
+  overlay.classList.add('active');
+  try {
+    stxt.textContent='데이터 저장 중...';
+    const payload={...fd, photoNames:fd.photos.map(p=>p.name)};
+    delete payload.photos;
+    const res = await fetch(WEBHOOK_URL,{method:'POST',body:JSON.stringify(payload)});
+    const result = await res.json();
+    overlay.classList.remove('active');
+    if(result.result==='success') showSuccessScreen();
+    else showToast('저장 실패: '+(result.message||'오류'),'error');
+  } catch(err) {
+    overlay.classList.remove('active');
+    showToast('네트워크 오류: '+err.message,'error');
+  }
+}
+
+function showSuccessScreen() {
+  document.querySelectorAll('.page').forEach(p=>p.remove());
+  document.querySelector('.nav-bar').style.display='none';
+  const s=document.createElement('div');
+  s.className='page active';
+  s.innerHTML=`
+    <div style="min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:32px 16px">
+      <div style="font-size:72px">✅</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:4px;color:var(--accent3)">제출 완료</div>
+      <div style="font-size:14px;color:var(--text2);line-height:1.8">검사 데이터가 Google Sheets에<br>성공적으로 저장되었습니다.</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 24px;margin-top:8px;min-width:220px">
+        <div style="font-size:12px;color:var(--text3);margin-bottom:6px">저장된 검사</div>
+        <div style="font-size:16px;font-weight:700">${fd.company}</div>
+        <div style="font-size:14px;color:var(--text2)">${fd.vesselNo} | ${fd.process}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:6px">${new Date().toLocaleString('ko-KR')}</div>
+      </div>
+      <button onclick="location.reload()" class="btn btn-primary" style="max-width:260px;margin-top:16px">+ 새 검사 시작</button>
+    </div>`;
+  document.body.appendChild(s);
+}
+
+function showToast(msg,type='') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast '+type;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+init();
+</script>
+</body>
+</html>
